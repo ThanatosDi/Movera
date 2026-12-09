@@ -22,6 +22,7 @@ jobs:
           format: 'sarif'
           exit-code: 0
           severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy scan results to GitHub Security tab

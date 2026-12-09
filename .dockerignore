@@ -1,0 +1,28 @@
+# 版本控制與 CI
+.git
+.github
+
+# AI 工具與編輯器設定
+.claude
+.gemini
+.vscode
+
+# 本機環境與產物
+.venv
+node_modules
+dist
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+.env
+.env.*
+!.env.example
+
+# 正式 image 用不到的內容
+tests
+openspec
+specs
+database/*
+!database/.gitkeep
