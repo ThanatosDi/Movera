@@ -17,9 +17,11 @@ WORKDIR /movera
 
 # 安裝 gosu，它是 Debian/Ubuntu 上安全的權限切換工具
 # 並清理 apt 快取以保持鏡像大小
+# 移除基底 image 內建的 pip：執行期只用 uv，pip 也會被弱點掃描誤報其 vendored 套件
 RUN apt-get update && \
     apt-get install -y --no-install-recommends gosu && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    python -m pip uninstall -y pip
 
 # 複製 entrypoint 腳本到鏡像中
 COPY ./entrypoint.sh /usr/local/bin/
@@ -28,8 +30,12 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-# 先複製專案檔案，再複製 build 產物，避免被覆蓋
-COPY . /movera
+# 只複製執行期需要的檔案，前端原始碼僅在 builder stage 使用
+COPY pyproject.toml uv.lock package.json alembic.ini main.py README.md LICENSE ./
+COPY ./backend ./backend
+COPY ./migration ./migration
+COPY ./scripts ./scripts
+COPY ./database ./database
 COPY --from=builder /src/dist /movera/dist
 
 RUN uv sync --locked
