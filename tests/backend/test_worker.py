@@ -422,3 +422,82 @@ class TestProcessCompletedDownload:
 
         mock_rename.assert_called_once()
         mock_move.assert_called_once()
+
+
+@patch("backend.worker.worker.perform_move_operation")
+@patch("backend.worker.worker.perform_rename_operation")
+@patch("backend.worker.worker.match_task")
+class TestProcessCompletedDownloadNotification:
+    """測試處理結果的外部通知"""
+
+    @pytest.fixture
+    def services(self, mock_services):
+        mock_services.notification_service = MagicMock()
+        return mock_services
+
+    @pytest.fixture
+    def task(self):
+        task = MagicMock(move_to="/target")
+        task.name = "動畫任務"
+        return task
+
+    def test_notify_success(self, mock_match, mock_rename, mock_move, services, task):
+        """移動完成後發送成功通知，內容使用新檔名"""
+        mock_match.return_value = task
+        mock_rename.return_value = "/downloads/new.mp4"
+
+        process_completed_download("/downloads/old.mp4", services=services)
+
+        services.notification_service.notify_success.assert_called_once()
+        title = services.notification_service.notify_success.call_args.kwargs["title"]
+        assert title.startswith("✅")
+        body = services.notification_service.notify_success.call_args.kwargs["body"]
+        assert "動畫任務" in body
+        assert "new.mp4" in body
+        assert "/target" in body
+        services.notification_service.notify_failure.assert_not_called()
+
+    def test_notify_rename_failure(
+        self, mock_match, mock_rename, mock_move, services, task
+    ):
+        """重新命名失敗時發送失敗通知"""
+        mock_match.return_value = task
+        mock_rename.side_effect = RenameOperationError("/downloads/old.mp4", "原因A")
+
+        process_completed_download("/downloads/old.mp4", services=services)
+
+        services.notification_service.notify_failure.assert_called_once()
+        title = services.notification_service.notify_failure.call_args.kwargs["title"]
+        assert title.startswith("❌")
+        body = services.notification_service.notify_failure.call_args.kwargs["body"]
+        assert "原因A" in body
+        services.notification_service.notify_success.assert_not_called()
+
+    def test_notify_move_failure(
+        self, mock_match, mock_rename, mock_move, services, task
+    ):
+        """移動失敗時發送失敗通知"""
+        mock_match.return_value = task
+        mock_rename.return_value = "/downloads/new.mp4"
+        mock_move.side_effect = MoveOperationError(
+            "/downloads/new.mp4", "/target", "原因B"
+        )
+
+        process_completed_download("/downloads/old.mp4", services=services)
+
+        services.notification_service.notify_failure.assert_called_once()
+        title = services.notification_service.notify_failure.call_args.kwargs["title"]
+        assert title.startswith("❌")
+        body = services.notification_service.notify_failure.call_args.kwargs["body"]
+        assert "原因B" in body
+        services.notification_service.notify_success.assert_not_called()
+
+    def test_no_match_does_not_notify(
+        self, mock_match, mock_rename, mock_move, services
+    ):
+        """沒有匹配任務時不發送通知"""
+        mock_match.return_value = None
+
+        process_completed_download("/downloads/old.mp4", services=services)
+
+        assert services.notification_service.mock_calls == []

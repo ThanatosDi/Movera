@@ -52,3 +52,11 @@ def get_env_admin_password() -> str | None:
     """從環境變數 MOVERA_ADMIN_PASSWORD 取得預設管理員密碼（明文），未設定回傳 None。"""
     value = os.getenv("MOVERA_ADMIN_PASSWORD", "")
     return value or None
+
+
+def get_env_apprise_urls() -> str:
+    """從環境變數 APPRISE_URLS 取得通知服務 URL（逗號或空白分隔），未設定回傳空字串。
+
+    不在此拆分：部分 Apprise URL 本身含逗號，交由 Apprise 解析才正確。
+    """
+    return os.getenv("APPRISE_URLS", "").strip()

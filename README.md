@@ -75,6 +75,7 @@ services:
 | `MOVERA_SECRET_KEY`          | 自動產生      | JWT 簽章用的 HMAC secret，未設定時首次啟動自動產生並持久化 |
 | `MOVERA_ADMIN_USERNAME`      | —             | 預設管理員帳號，資料庫無帳號時於首次啟動建立    |
 | `MOVERA_ADMIN_PASSWORD`      | —             | 預設管理員密碼，需與 `MOVERA_ADMIN_USERNAME` 同時設定 |
+| `APPRISE_URLS`               | —             | 檔案處理成功／失敗時的通知目標，逗號分隔的 [Apprise URL](https://github.com/caronc/apprise/wiki)，未設定時不發送 |
 
 ### Volume 說明
 

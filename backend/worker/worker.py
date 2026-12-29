@@ -10,6 +10,7 @@ from backend.repositories.log import LogRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.task import TaskRepository
 from backend.services.log_service import LogService
+from backend.services.notification_service import NotificationService
 from backend.services.setting_service import SettingService
 from backend.services.task_service import TaskService
 from backend.utils.logger import logger
@@ -28,6 +29,7 @@ class WorkerServices:
     task_service: TaskService
     log_service: LogService
     setting_service: SettingService
+    notification_service: NotificationService | None = None
 
 
 def create_worker_services() -> WorkerServices:
@@ -41,6 +43,7 @@ def create_worker_services() -> WorkerServices:
         task_service=TaskService(TaskRepository(db=db)),
         log_service=LogService(LogRepository(db=db)),
         setting_service=SettingService(SettingRepository(db=db)),
+        notification_service=NotificationService(),
     )
 
 
@@ -223,7 +226,20 @@ def process_completed_download(
     try:
         dst_filepath = perform_rename_operation(services, task, filepath)
         perform_move_operation(services, task, dst_filepath)
-    except RenameOperationError:
+    except (RenameOperationError, MoveOperationError) as e:
+        if services.notification_service:
+            services.notification_service.notify_failure(
+                title="❌ Movera 檔案處理失敗",
+                body=f"任務: {task.name}\n{e}",
+            )
         return
-    except MoveOperationError:
-        return
+
+    if services.notification_service:
+        services.notification_service.notify_success(
+            title="✅ Movera 檔案處理完成",
+            body=(
+                f"任務: {task.name}\n"
+                f"檔案: {os.path.basename(dst_filepath)}\n"
+                f"目的地: {task.move_to}"
+            ),
+        )
