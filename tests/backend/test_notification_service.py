@@ -73,3 +73,8 @@ class TestNotificationService:
         assert len(service._apprise) == 1
         mock_logger.warning.assert_called_once()
         assert "s3cret" not in str(mock_logger.mock_calls)
+
+    def test_uses_movera_identity(self):
+        """通知以 Movera 名義送出，而非 Apprise 預設值"""
+        service = NotificationService(URLS)
+        assert {target.app_id for target in service._apprise} == {"Movera"}

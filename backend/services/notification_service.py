@@ -4,7 +4,7 @@ Why: 封裝 Apprise，讓呼叫端不需處理 URL 解析與發送錯誤。
 Apprise URL 內含 token 或密碼，因此僅從環境變數讀取，且不寫入日誌。
 """
 
-from apprise import Apprise, NotifyFormat, NotifyType
+from apprise import Apprise, AppriseAsset, NotifyFormat, NotifyType
 
 from backend.utils.env_config import get_env_apprise_urls
 from backend.utils.logger import logger
@@ -19,7 +19,13 @@ class NotificationService:
         """
         if urls is None:
             urls = get_env_apprise_urls()
-        self._apprise = Apprise()
+        self._apprise = Apprise(
+            asset=AppriseAsset(
+                app_id="Movera",
+                app_desc="Movera Notifications",
+                app_url="https://github.com/ThanatosDi/Movera",
+            )
+        )
         if urls and not self._apprise.add(urls):
             logger.warning("APPRISE_URLS 含有無效的通知 URL，已略過無效項目")
 
