@@ -193,6 +193,23 @@ def perform_move_operation(
         raise MoveOperationError(filepath, task.move_to, str(e)) from e
 
 
+def build_failure_body(
+    task: schemas.Task, error: RenameOperationError | MoveOperationError
+) -> str:
+    """組成失敗通知內容。
+
+    Why: 通知會送到第三方服務，不可洩漏伺服器的絕對路徑。
+    錯誤訊息本身常含路徑，因此只附例外類型，完整原因留在任務日誌。
+    """
+    action = "移動" if isinstance(error, MoveOperationError) else "重新命名"
+    reason = type(error.__cause__ or error).__name__
+    return (
+        f"任務: {task.name}\n"
+        f"檔案: {os.path.basename(error.filepath)}\n"
+        f"原因: {action}失敗（{reason}），詳情請查看任務日誌"
+    )
+
+
 def process_completed_download(
     filepath: str, services: WorkerServices | None = None
 ) -> None:
@@ -230,16 +247,12 @@ def process_completed_download(
         if services.notification_service:
             services.notification_service.notify_failure(
                 title="❌ Movera 檔案處理失敗",
-                body=f"任務: {task.name}\n{e}",
+                body=build_failure_body(task, e),
             )
         return
 
     if services.notification_service:
         services.notification_service.notify_success(
             title="✅ Movera 檔案處理完成",
-            body=(
-                f"任務: {task.name}\n"
-                f"檔案: {os.path.basename(dst_filepath)}\n"
-                f"目的地: {task.move_to}"
-            ),
+            body=f"任務: {task.name}\n檔案: {os.path.basename(dst_filepath)}",
         )

@@ -454,7 +454,8 @@ class TestProcessCompletedDownloadNotification:
         body = services.notification_service.notify_success.call_args.kwargs["body"]
         assert "動畫任務" in body
         assert "new.mp4" in body
-        assert "/target" in body
+        assert "/target" not in body
+        assert "/downloads" not in body
         services.notification_service.notify_failure.assert_not_called()
 
     def test_notify_rename_failure(
@@ -462,7 +463,9 @@ class TestProcessCompletedDownloadNotification:
     ):
         """重新命名失敗時發送失敗通知"""
         mock_match.return_value = task
-        mock_rename.side_effect = RenameOperationError("/downloads/old.mp4", "原因A")
+        error = RenameOperationError("/downloads/old.mp4", "bad /downloads/old.mp4")
+        error.__cause__ = ValueError("bad /downloads/old.mp4")
+        mock_rename.side_effect = error
 
         process_completed_download("/downloads/old.mp4", services=services)
 
@@ -470,7 +473,10 @@ class TestProcessCompletedDownloadNotification:
         title = services.notification_service.notify_failure.call_args.kwargs["title"]
         assert title.startswith("❌")
         body = services.notification_service.notify_failure.call_args.kwargs["body"]
-        assert "原因A" in body
+        assert "重新命名失敗" in body
+        assert "old.mp4" in body
+        assert "ValueError" in body
+        assert "/downloads" not in body
         services.notification_service.notify_success.assert_not_called()
 
     def test_notify_move_failure(
@@ -479,9 +485,11 @@ class TestProcessCompletedDownloadNotification:
         """移動失敗時發送失敗通知"""
         mock_match.return_value = task
         mock_rename.return_value = "/downloads/new.mp4"
-        mock_move.side_effect = MoveOperationError(
-            "/downloads/new.mp4", "/target", "原因B"
+        error = MoveOperationError(
+            "/downloads/new.mp4", "/target", "'/target/new.mp4' already exists"
         )
+        error.__cause__ = FileExistsError("'/target/new.mp4' already exists")
+        mock_move.side_effect = error
 
         process_completed_download("/downloads/old.mp4", services=services)
 
@@ -489,7 +497,11 @@ class TestProcessCompletedDownloadNotification:
         title = services.notification_service.notify_failure.call_args.kwargs["title"]
         assert title.startswith("❌")
         body = services.notification_service.notify_failure.call_args.kwargs["body"]
-        assert "原因B" in body
+        assert "移動失敗" in body
+        assert "new.mp4" in body
+        assert "FileExistsError" in body
+        assert "/downloads" not in body
+        assert "/target" not in body
         services.notification_service.notify_success.assert_not_called()
 
     def test_no_match_does_not_notify(
