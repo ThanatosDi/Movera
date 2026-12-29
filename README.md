@@ -75,6 +75,23 @@ services:
 | `MOVERA_SECRET_KEY`          | 自動產生      | JWT 簽章用的 HMAC secret，未設定時首次啟動自動產生並持久化 |
 | `MOVERA_ADMIN_USERNAME`      | —             | 預設管理員帳號，資料庫無帳號時於首次啟動建立    |
 | `MOVERA_ADMIN_PASSWORD`      | —             | 預設管理員密碼，需與 `MOVERA_ADMIN_USERNAME` 同時設定 |
+| `APPRISE_URLS`               | —             | 檔案處理成功／失敗時的通知目標，逗號分隔的 [Apprise URL](https://github.com/caronc/apprise/wiki)，未設定時不發送 |
+
+### 通知
+
+設定 `APPRISE_URLS` 後，檔案處理成功或失敗時會發送通知。多個目標以逗號分隔：
+
+```env
+APPRISE_URLS=tgram://<bot_token>/<chat_id>,discord://<webhook_id>/<webhook_token>
+```
+
+Discord 可直接使用原生 webhook 網址。加上 `?format=markdown` 會改用 embed 顯示，並以顏色區分成功與失敗：
+
+```env
+APPRISE_URLS=https://discord.com/api/webhooks/<webhook_id>/<webhook_token>?format=markdown
+```
+
+> 檔名中的 `*`、`_` 等字元可能被 Discord 當成 Markdown 解析，使顯示的檔名與實際不同。
 
 ### Volume 說明
 
